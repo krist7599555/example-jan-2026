@@ -8,10 +8,10 @@
   ],
 	"d1_databases": [
 		{
-			"binding": "igrader",
+			"binding": "DB",
 			"database_name": "igrader",
 			"database_id": "dc1a4f0e-6b21-4134-8d63-3d5292d671b3",
-			"remote": true
+			"remote": false
 		}
 	]
 }
