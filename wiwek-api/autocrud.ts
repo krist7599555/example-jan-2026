@@ -43,8 +43,12 @@ const generateSQL = (tables: Record<string, SchemaRow[]>): string => {
   for (const [tableName, rows] of Object.entries(tables)) {
     sql += `CREATE TABLE IF NOT EXISTS ${tableName} (\n`
     const lines = rows.map(row => {
-      const sql_attrs = row.attr.split('|').map(toSqlAttribute).filter(Boolean).join(' ')
-      return `  ${row.field} ${toSqlType(row.type)}${sql_attrs ? ` ${sql_attrs}` : ''}`
+      const sqlAttrStr = row.attr
+        .split('|')
+        .map(toSqlAttribute)
+        .filter(Boolean)
+        .join(' ')
+      return `  ${row.field} ${toSqlType(row.type)} ${sqlAttrStr}`.trimEnd()
     })
     
     sql += lines.join(",\n")
@@ -54,7 +58,7 @@ const generateSQL = (tables: Record<string, SchemaRow[]>): string => {
   return sql.trim() + "\n"
 }
 
-const isPublicField = (row: SchemaRow) => !/primarykey|autoincrement|default\(current_timestamp\)/.test(row.attr)
+const isEditableField = (row: SchemaRow) => !/primarykey|autoincrement|default\(current_timestamp\)/.test(row.attr)
 
 const getInputType = (type: SchemaRow['type']): string =>
   match(type)
@@ -64,7 +68,7 @@ const getInputType = (type: SchemaRow['type']): string =>
     .exhaustive()
 
 const generateController = (tableName: string, rows: SchemaRow[]): string => {
-  const keys = rows.filter(isPublicField).map(r => r.field)
+  const keys = rows.filter(isEditableField).map(r => r.field)
   const bindParams = keys.map(() => '?').join(', ')
   const setsParams = keys.map(key => `${key} = ?`).join(', ')
   const insertBinds = keys.map(key => `#sing.${key}`).join(',\n    ')
@@ -236,7 +240,7 @@ const generateShowComponent = (tableName: string, rows: SchemaRow[]): string => 
 .replaceAll('#plural', tableName)
 
 const generateFormComponent = (tableName: string, formType: 'new' | 'edit', rows: SchemaRow[]): string => {
-  const formFields = rows.filter(isPublicField)
+  const editable_rows = rows.filter(isEditableField)
   const [title, verb, action] = match(formType)
     .with("new", () => [titleize('Create ' + tableName), 'Create', `/#plural`])
     .with("edit", () => [titleize('Edit ' + tableName), 'Update', `/#plural/{#sing.id}`])
@@ -250,7 +254,7 @@ const generateFormComponent = (tableName: string, formType: 'new' | 'edit', rows
   <h1>${title}</h1>
   
   <form action="${action}" method="post">
-    ${formFields.map(r => `<div class="form-group">
+    ${editable_rows.map(r => `<div class="form-group">
       <label for="${r.field}">${r.field}</label>
       <input 
         id="${r.field}"
@@ -284,8 +288,6 @@ const main = async () => {
   const sql = generateSQL(tables)
 
   await Bun.file('./migrations/0001_init.sql').write(sql)
-
-  // Generate Svelte components
   await Bun.file('./src/autocrud/.gitkeep').write('')
   
   for (const [tableName, rows] of Object.entries(tables)) {
