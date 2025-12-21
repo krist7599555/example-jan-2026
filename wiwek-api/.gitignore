@@ -33,4 +33,6 @@ lerna-debug.log*
 # misc
 .DS_Store
 
-src/autocrud/**
+src/pages/users/**
+src/pages/tasks/**
+src/pages/submissions/**

@@ -11,6 +11,13 @@ interface SchemaRow {
   attr: 'primarykey' | 'autoincrement' | 'required' | 'unique' | `default(${string})` | `reference(${string}.${string})` | `${string}|${string}` | `${string}|${string}|${string}` | `${string}|${string}|${string}|${string}`
 }
 
+const HEADER_JS = `/**
+* This File is Auto Generated from ./autocrud.ts Do Not Edit
+**/\n`
+const HEADER_HTML = `<!--
+  This File is Auto Generated from ./autocrud.ts Do Not Edit
+-->\n`
+
 const toSqlType = (type: SchemaRow['type']) =>
   match(type)
     .with('int', () => 'INTEGER' as const)
@@ -74,13 +81,13 @@ const generateController = (tableName: string, rows: SchemaRow[]): string => {
   const insertBinds = keys.map(key => `#sing.${key}`).join(',\n    ')
   const updateBinds = keys.map(key => `#sing.${key}`).join(',\n    ') + ',\n    id'
   
-  return `import { Context, Hono } from "hono"
+  return HEADER_JS + `import { Context, Hono } from "hono"
 import { render } from "svelte/server"
 import type { D1Database } from "@cloudflare/workers-types"
-import Index from './#plural_index.svelte'
-import Show from './#plural_show.svelte'
-import New from './#plural_new.svelte'
-import Edit from './#plural_edit.svelte'
+import Index from './index.svelte'
+import Show from './show.svelte'
+import New from './new.svelte'
+import Edit from './edit.svelte'
 
 type Env = { DB: D1Database }
 
@@ -179,7 +186,7 @@ export const ${camelize(tableName + 'App', false)} = new Hono<{ Bindings: Env }>
 .replaceAll('#plural', tableName)
 }
 
-const generateIndexComponent = (tableName: string, rows: SchemaRow[]): string => `<script>
+const generateIndexComponent = (tableName: string, rows: SchemaRow[]): string => HEADER_HTML + `<script>
   export let #plural = []
 </script>
 
@@ -213,7 +220,7 @@ const generateIndexComponent = (tableName: string, rows: SchemaRow[]): string =>
 .replaceAll('#sing', singularize(tableName))
 .replaceAll('#plural', tableName)
 
-const generateShowComponent = (tableName: string, rows: SchemaRow[]): string => `<script>
+const generateShowComponent = (tableName: string, rows: SchemaRow[]): string => HEADER_HTML + `<script>
   export let #sing = {}
 </script>
 
@@ -246,7 +253,7 @@ const generateFormComponent = (tableName: string, formType: 'new' | 'edit', rows
     .with("edit", () => [titleize('Edit ' + tableName), 'Update', `/#plural/{#sing.id}`])
     .exhaustive()
   
-  return `<script>
+  return HEADER_HTML + `<script>
   export let #sing = {}
 </script>
 
@@ -288,19 +295,19 @@ const main = async () => {
   const sql = generateSQL(tables)
 
   await Bun.file('./migrations/0001_init.sql').write(sql)
-  await Bun.file('./src/autocrud/.gitkeep').write('')
+  await Bun.file('./src/pages/.gitkeep').write('')
   
   for (const [tableName, rows] of Object.entries(tables)) {
-    await Bun.file(`./src/autocrud/${tableName}_index.svelte`).write(generateIndexComponent(tableName, rows))
-    await Bun.file(`./src/autocrud/${tableName}_show.svelte`).write(generateShowComponent(tableName, rows))
-    await Bun.file(`./src/autocrud/${tableName}_new.svelte`).write(generateFormComponent(tableName, 'new', rows))
-    await Bun.file(`./src/autocrud/${tableName}_edit.svelte`).write(generateFormComponent(tableName, 'edit', rows))
-    await Bun.file(`./src/autocrud/${tableName}_controller.ts`).write(generateController(tableName, rows))
+    await Bun.file(`./src/pages/${tableName}/index.svelte`).write(generateIndexComponent(tableName, rows))
+    await Bun.file(`./src/pages/${tableName}/show.svelte`).write(generateShowComponent(tableName, rows))
+    await Bun.file(`./src/pages/${tableName}/new.svelte`).write(generateFormComponent(tableName, 'new', rows))
+    await Bun.file(`./src/pages/${tableName}/edit.svelte`).write(generateFormComponent(tableName, 'edit', rows))
+    await Bun.file(`./src/pages/${tableName}/controller.ts`).write(generateController(tableName, rows))
   }
 
   console.log("✅ Generated migrations/0001_init.sql")
-  console.log("✅ Generated Svelte components in src/autocrud/")
-  console.log("✅ Generated controllers in src/autocrud/")
+  console.log("✅ Generated Svelte components in src/pages/")
+  console.log("✅ Generated controllers in src/pages/")
   console.log(sql)
 }
 
