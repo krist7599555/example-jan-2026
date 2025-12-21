@@ -261,7 +261,7 @@ let #plural = $derived(data.#plural);
 <div class="container">
   <h1>#title List</h1>
   <a href="/#plural/new" class="btn btn-primary"> Create New </a>
-  <table border="1" cellpadding="10" class="border-separate border-spacing-2">
+  <table class="table">
     <thead>
       <tr>
 ${t.rows.map(r => `<th>${r.field}</th>`).join('\n').indent(8)}
