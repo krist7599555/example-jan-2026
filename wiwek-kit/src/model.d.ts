@@ -8,7 +8,6 @@ declare global {
       created_at: number,
       updated_at: number
     }
-
     interface Task {
       id: number,
       slug: string,
@@ -17,7 +16,6 @@ declare global {
       created_at: number,
       updated_at: number
     }
-
     interface Submission {
       id: number,
       user_id: number,
@@ -29,8 +27,7 @@ declare global {
       created_at: number,
       updated_at: number
     }
-
   }
 }
 
-export { };
+export { }; 
