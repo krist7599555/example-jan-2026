@@ -1,0 +1,16 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "wiwek-kit",
+	"compatibility_date": "2025-08-03",
+	"compatibility_flags": [
+    "nodejs_compat"
+  ],
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "igrader",
+			"database_id": "dc1a4f0e-6b21-4134-8d63-3d5292d671b3",
+			"remote": false
+		}
+	]
+}
