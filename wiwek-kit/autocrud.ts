@@ -346,6 +346,9 @@ const main = async () => {
   const tables_class = Object.entries(tables).map(([k, rs]) => new Table(k, rs));
   const write = async (filepath: string, content: string) => {
     await Bun.file(filepath).write(content)
+    if (filepath.endsWith(".ts") || filepath.endsWith(".svelte")) {
+      await $`bun prettier ${filepath} --write`
+    }
     console.log(`✅ Generated ${filepath}`)
   }
 
