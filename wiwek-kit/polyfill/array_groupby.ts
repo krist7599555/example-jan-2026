@@ -1,20 +1,20 @@
 declare global {
   interface Array<T> {
-    groupBy<K extends keyof T>(
-      keyFn: ((item: T) => K) | K
-    ): Record<K, T[]>
+    groupBy<FN extends keyof T | ((item: T) => any)>(
+      keyFn: FN
+    ): Record<FN extends keyof T ? T[FN] & string : FN extends (item: T) => infer R ? R : string, T[]>
   }
 }
 
-Array.prototype.groupBy = function <T, K extends keyof T>(
-  keyFn: ((item: T) => T[K]) | K
-): Record<T[K] & string, T[]> {
-  const result = {} as Record<T[K] & string, T[]>
+Array.prototype.groupBy = function <T>(
+  keyFn: ((item: T) => any) | keyof T
+): Record<string & string, T[]> {
+  const result = {} as Record<string, T[]>
 
   for (const item of this) {
     const key = typeof keyFn === 'function'
       ? keyFn(item)
-      : (typeof keyFn === 'string' ? item[keyFn as unknown as keyof T] : keyFn) as K
+      : (typeof keyFn === 'string' ? item[keyFn as unknown as keyof T] : keyFn)
 
     // @ts-ignore
     result[key] ??= []
