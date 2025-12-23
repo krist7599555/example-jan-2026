@@ -1,8 +1,9 @@
 import * as Bun from "bun"
 import parse_csv from 'neat-csv'
-import { match, P } from 'ts-pattern'
+import { match } from 'ts-pattern'
 import { tableize, singularize, pluralize, titleize, camelize } from 'inflect-ts'
 import "./polyfill"
+import { $ } from 'zx'
 
 interface SchemaRow {
   table: string
@@ -234,7 +235,7 @@ ${rows.map(r => `
 `
 }
 
-const generateType = (tt: Array<Table>) => {
+const generateTypescriptInterface = (tt: Array<Table>) => {
   return `${HEADER_JS}\n${tt.mapJoin("\n", t => t.typescript_interface)}`
 }
 
@@ -256,7 +257,7 @@ export const #modelUpdateForm = v.omit(#modelSchema, ["created_at", "updated_at"
   return output.join("")
 }
 
-const generateRemote = (tt: Array<Table>) => {
+const generateRemoteFunction = (tt: Array<Table>) => {
   let output = `${HEADER_JS}
 import { error, redirect } from '@sveltejs/kit';
 import * as v from 'valibot';
@@ -345,25 +346,28 @@ const main = async () => {
     .then(_1 => _1.groupBy("table"))
 
   const tables_class = Object.entries(tables).map(([k, rs]) => new Table(k, rs));
+  const write = async (filepath: string, content: string) => {
+    await Bun.file(filepath).write(content)
+    console.log(`✅ Generated ${filepath}`)
+  }
 
-  await Bun.file('./migrations/0001_init.sql').write(generateSQL(tables_class))
-  await Bun.file('./src/routes/.gitkeep').write('')
+  await write('./migrations/0001_init.sql', generateSQL(tables_class))
+  await write('./src/routes/.gitkeep', '')
 
-  await Bun.file('./src/lib/model.ts').write(generateType(tables_class))
-  await Bun.file('./src/lib/schema.ts').write(generateSchema(tables_class))
-  await Bun.file('./src/lib/api.remote.ts').write(generateRemote(tables_class))
+  await write('./src/lib/model.ts', generateTypescriptInterface(tables_class))
+  await write('./src/lib/schema.ts', generateSchema(tables_class))
+  await write('./src/lib/api.remote.ts', generateRemoteFunction(tables_class))
 
   for (const [tableName, rows] of Object.entries(tables)) {
     const table = new Table(tableName, rows)
-    await Bun.file(`./src/routes/${tableName}/+page.svelte`).write(generateIndexComponent(table))
-    await Bun.file(`./src/routes/${tableName}/new/+page.svelte`).write(generateFormComponent(table, 'new'))
-    await Bun.file(`./src/routes/${tableName}/[id]/+page.svelte`).write(generateShowComponent(table))
-    await Bun.file(`./src/routes/${tableName}/[id]/edit/+page.svelte`).write(generateFormComponent(table, 'edit'))
+    await write(`./src/routes/${tableName}/+page.svelte`, generateIndexComponent(table))
+    await write(`./src/routes/${tableName}/new/+page.svelte`, generateFormComponent(table, 'new'))
+    await write(`./src/routes/${tableName}/[id]/+page.svelte`, generateShowComponent(table))
+    await write(`./src/routes/${tableName}/[id]/edit/+page.svelte`, generateFormComponent(table, 'edit'))
   }
 
-  console.log("✅ Generated migrations/0001_init.sql")
-  console.log("✅ Generated Svelte components in src/routes/")
-  console.log("✅ Generated controllers in src/routes/")
+  console.log("✅ Generated Done")
+  await $`bun run prepare`
 }
 
 main().catch(console.error)
