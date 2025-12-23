@@ -75,7 +75,8 @@ class Table {
       .replaceAll('#plural', pluralize(this.tableName))
       .replaceAll('#model-type', `App.${camelize(singularize(this.tableName))}`)
       .replaceAll('#model', camelize(singularize(this.tableName)))
-      .replaceAll('#title', titleize(this.tableName))
+      .replaceAll('#titles', titleize(pluralize(this.tableName)))
+      .replaceAll('#title', titleize(singularize(this.tableName)))
   }
 
 }
@@ -162,6 +163,7 @@ export const load: PageServerLoad = async ({ platform, params }) => {
   const action_suffix = `} satisfies Actions;`
   const action_prefix = `import type { Actions } from './$types';
 import { fail, redirect } from '@sveltejs/kit';
+
 export const actions = {`
 
 
@@ -226,8 +228,8 @@ ${page_server_load_suffix}
       filepath: t.literal`./src/routes/#plural/+page.server.ts`,
       content: t.literal`
 ${page_server_load_prefix}
-const { results } = await db.prepare('SELECT * FROM #plural ORDER BY created_at DESC').all()
-return { #plural: results || [] }
+  const { results } = await db.prepare('SELECT * FROM #plural ORDER BY created_at DESC').all()
+  return { #plural: results || [] }
 ${page_server_load_suffix}
 
 ${action_prefix}
@@ -259,9 +261,9 @@ let #plural = $derived(data.#plural);
 </script>
 
 <div class="container">
-  <h1>#title List</h1>
+  <h1>#titles List</h1>
   <a href="/#plural/new" class="btn btn-primary"> Create New </a>
-  <table class="table">
+  <table class="table w-fit">
     <thead>
       <tr>
 ${t.rows.map(r => `<th>${r.field}</th>`).join('\n').indent(8)}
@@ -272,11 +274,11 @@ ${t.rows.map(r => `<th>${r.field}</th>`).join('\n').indent(8)}
       {#each #plural as #sing (#sing.id)}
         <tr>
 ${t.rows.map(r => `<td>{#sing.${r.field}}</td>`).join('\n').indent(8)}
-          <td>
-            <a href="/#plural/{#sing.id}"> View </a>
-            <a href="/#plural/{#sing.id}/edit"> Edit </a>
+          <td class="flex">
+            <a href="/#plural/{#sing.id}" class="btn btn-sm btn-primary">View</a>
+            <a href="/#plural/{#sing.id}/edit" class="btn btn-sm">Edit</a>
             <form action="/#plural/{#sing.id}?/destroy" method="post">
-              <button type="submit"> Delete </button>
+              <button type="submit" class="btn btn-sm btn-error">Delete</button>
             </form>
           </td>
       </tr>
@@ -294,23 +296,25 @@ let { data }: PageProps = $props();
 let #sing = $derived(data.#sing);
 </script>
 
-<div class="container">
-  <h1>View #title</h1>
+<div>
+  <h1>View #title {#sing.id}</h1>
 
-  <div class="details">
-${t.rows.map(r => `<div style="display: flex">
-  <span style="min-width: 75px">${r.field}:</span>
-  <span>{#sing.${r.field}}</span>
-</div>`).join('\n').indent(4)}
-</div>
+  <div class="mt-2 space-y-1">
+${t.rows.map(r => `
+    <div class="flex">
+      <span class="font-bold min-w-40">${r.field}</span>
+      <span>{#sing.${r.field}}</span>
+    </div>`).join('\n').indent(4)}
+  </div>
 
-<div class="actions">
-  <a href="/#plural/{#sing.id}/edit" class="btn btn-primary"> Edit </a>
-  <a href="/#plural" class="btn btn-secondary"> Back </a>
+  <div class="flex gap-2 mt-4">
+    <a href="/#plural/{#sing.id}/edit" class="btn btn-primary">Edit</a>
+    <a href="/#plural" class="btn">Back</a>
     <form action="/#plural/{#sing.id}?/destroy" method="post">
-      <button type="submit" class="btn btn-danger"> Delete </button>
+      <button type="submit" class="btn btn-error">Delete</button>
     </form>
   </div>
+
 </div>
 `
 
@@ -328,25 +332,26 @@ let { data }: PageProps = $props();
 let #sing = $derived(data.#sing);
 </script>
 
-<div class="container">
-  <h1>${titleize(formType)} #title</h1>
+<div>
+  <h1>${titleize(formType)} #title {#sing.id}</h1>
 
-  <form action="${action}" method="post">
+  <form action="${action}" method="post" class="mt-2">
 ${t.editable_rows.map(r => `
-  <div class="form-group">
-    <label for="${r.field}">${r.field}</label>
-    <input 
-      id="${r.field}"
-      name="${r.field}"
-      type="${r.type_html_form}"
-      value={#sing.${r.field} || ''}
-      ${r.attr.includes('required') ? 'required' : ''}
-    />
-  </div>`).join('\n').indent(6)}
+    <div>
+      <label for="${r.field}" class="block">${r.field}</label>
+      <input 
+        id="${r.field}"
+        name="${r.field}"
+        type="${r.type_html_form}"
+        value={#sing.${r.field} || ''}
+        ${r.attr.includes('required') ? 'required' : ''}
+        class="input"
+      />
+    </div>`).join('\n').indent(2)}
 
-    <div class="actions">
+    <div class="mt-4">
       <button type="submit" class="btn btn-primary">${titleize(formType)}</button>
-      <a href="/#plural" class="btn btn-secondary">Cancel</a>
+      <a href="/#plural" class="btn">Cancel</a>
     </div>
   
   </form>

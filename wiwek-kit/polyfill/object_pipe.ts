@@ -80,4 +80,4 @@ Object.prototype.pipe = function <T>(
   return fns.reduce((acc, fn) => fn(acc), this)
 }
 
-export {}
+export { }
