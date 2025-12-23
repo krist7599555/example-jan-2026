@@ -89,10 +89,10 @@ class Table {
     return this.rows.map(r => r.field)
   }
   get editable_rows() {
-    return this.rows.filter(isEditableField)
+    return this.rows.filter(r => !["id", "created_at", "updated_at"].includes(r.field))
   }
   get editable_keys() {
-    return this.rows.filter(isEditableField).map(r => r.field)
+    return this.editable_rows.map(r => r.field)
   }
   get typescript_interface() {
     const r = this.rows.mapJoin(',\n', r => `${r.field}: ${r.type_typescript}`)
@@ -133,8 +133,6 @@ const generateSQL = (tables: Array<Table>): string => {
   }
   return sql.trim() + "\n"
 }
-
-const isEditableField = (row: SchemaRow) => !/primarykey|autoincrement|default\(current_timestamp\)/.test(row.attr)
 
 const generateIndexComponent = (t: Table): string => t.literal`${HEADER_HTML}
 <script lang="ts">
