@@ -1,5 +1,9 @@
+/**
+* This File is Auto Generated from ./autocrud.ts Do Not Edit
+**/
 
 import * as v from 'valibot';
+import type * as M from './model'
 
 export const UserSchema = v.object({
   id: v.number(),
@@ -8,10 +12,9 @@ export const UserSchema = v.object({
   display_name: v.string(),
   created_at: v.number(),
   updated_at: v.number()
-}) satisfies v.GenericSchema<App.User>
+}) satisfies v.GenericSchema<M.User>
 export const UserCreateForm = v.omit(UserSchema, ["id", "created_at", "updated_at"])
 export const UserUpdateForm = v.omit(UserSchema, ["created_at", "updated_at"])
-export type UserType = v.InferInput<typeof UserSchema>;
 
 export const TaskSchema = v.object({
   id: v.number(),
@@ -20,10 +23,9 @@ export const TaskSchema = v.object({
   content: v.string(),
   created_at: v.number(),
   updated_at: v.number()
-}) satisfies v.GenericSchema<App.Task>
+}) satisfies v.GenericSchema<M.Task>
 export const TaskCreateForm = v.omit(TaskSchema, ["id", "created_at", "updated_at"])
 export const TaskUpdateForm = v.omit(TaskSchema, ["created_at", "updated_at"])
-export type TaskType = v.InferInput<typeof TaskSchema>;
 
 export const SubmissionSchema = v.object({
   id: v.number(),
@@ -35,7 +37,6 @@ export const SubmissionSchema = v.object({
   detail: v.string(),
   created_at: v.number(),
   updated_at: v.number()
-}) satisfies v.GenericSchema<App.Submission>
+}) satisfies v.GenericSchema<M.Submission>
 export const SubmissionCreateForm = v.omit(SubmissionSchema, ["id", "created_at", "updated_at"])
 export const SubmissionUpdateForm = v.omit(SubmissionSchema, ["created_at", "updated_at"])
-export type SubmissionType = v.InferInput<typeof SubmissionSchema>;

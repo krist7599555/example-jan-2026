@@ -1,9 +1,14 @@
+/**
+* This File is Auto Generated from ./autocrud.ts Do Not Edit
+**/
 
 import { error, redirect } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { command, form, query } from '$app/server';
 import { db } from '$lib/server/database';
 import * as s from '$lib/schema'
+import type * as M from '$lib/model'
+
 
 const helper = {
   throw_if_nil: (status: number, error_message: string) => <T>(res: T | undefined | null) => {
@@ -19,7 +24,6 @@ const helper = {
   },
 }
 
-
 // 
 // --- User Remote Function ---
 // 
@@ -27,7 +31,7 @@ const helper = {
 export const getUsers = query(async () =>
   await db
     .prepare('SELECT * FROM users ORDER BY created_at DESC')
-    .all<App.User>()
+    .all<M.User>()
     .then(helper.get_results)
 )
 
@@ -35,7 +39,7 @@ export const getUser = query(v.number(), async (id) =>
   await db
     .prepare('SELECT * FROM users WHERE id = ?')
     .bind(id)
-    .first<App.User>()
+    .first<M.User>()
     .then(helper.throw_if_nil(404, 'The requested User could not be found'))
 )
 
@@ -45,7 +49,7 @@ export const createUser = form(
     await db
       .prepare('INSERT INTO users (username, password, display_name) VALUES (?, ?, ?)')
       .bind(user.username, user.password, user.display_name)
-      .run<s.UserType>()
+      .run<M.User>()
       .then(helper.throw_if_fail(500, 'Error creating users'))
       .then(() => redirect(303, '/users'))
 );
@@ -67,10 +71,9 @@ export const deleteUser = command(
     await db
       .prepare('DELETE FROM users WHERE id = ?')
       .bind(id)
-      .run<App.User>()
+      .run<M.User>()
       .then(helper.throw_if_fail(500, `Error delete user(${id})`))
 );
-
 
 // 
 // --- Task Remote Function ---
@@ -79,7 +82,7 @@ export const deleteUser = command(
 export const getTasks = query(async () =>
   await db
     .prepare('SELECT * FROM tasks ORDER BY created_at DESC')
-    .all<App.Task>()
+    .all<M.Task>()
     .then(helper.get_results)
 )
 
@@ -87,7 +90,7 @@ export const getTask = query(v.number(), async (id) =>
   await db
     .prepare('SELECT * FROM tasks WHERE id = ?')
     .bind(id)
-    .first<App.Task>()
+    .first<M.Task>()
     .then(helper.throw_if_nil(404, 'The requested Task could not be found'))
 )
 
@@ -97,7 +100,7 @@ export const createTask = form(
     await db
       .prepare('INSERT INTO tasks (slug, title, content) VALUES (?, ?, ?)')
       .bind(task.slug, task.title, task.content)
-      .run<s.TaskType>()
+      .run<M.Task>()
       .then(helper.throw_if_fail(500, 'Error creating users'))
       .then(() => redirect(303, '/tasks'))
 );
@@ -119,10 +122,9 @@ export const deleteTask = command(
     await db
       .prepare('DELETE FROM tasks WHERE id = ?')
       .bind(id)
-      .run<App.Task>()
+      .run<M.Task>()
       .then(helper.throw_if_fail(500, `Error delete task(${id})`))
 );
-
 
 // 
 // --- Submission Remote Function ---
@@ -131,7 +133,7 @@ export const deleteTask = command(
 export const getSubmissions = query(async () =>
   await db
     .prepare('SELECT * FROM submissions ORDER BY created_at DESC')
-    .all<App.Submission>()
+    .all<M.Submission>()
     .then(helper.get_results)
 )
 
@@ -139,7 +141,7 @@ export const getSubmission = query(v.number(), async (id) =>
   await db
     .prepare('SELECT * FROM submissions WHERE id = ?')
     .bind(id)
-    .first<App.Submission>()
+    .first<M.Submission>()
     .then(helper.throw_if_nil(404, 'The requested Submission could not be found'))
 )
 
@@ -149,7 +151,7 @@ export const createSubmission = form(
     await db
       .prepare('INSERT INTO submissions (user_id, task_id, code, lang, result, detail) VALUES (?, ?, ?)')
       .bind(submission.user_id, submission.task_id, submission.code, submission.lang, submission.result, submission.detail)
-      .run<s.SubmissionType>()
+      .run<M.Submission>()
       .then(helper.throw_if_fail(500, 'Error creating users'))
       .then(() => redirect(303, '/submissions'))
 );
@@ -171,6 +173,6 @@ export const deleteSubmission = command(
     await db
       .prepare('DELETE FROM submissions WHERE id = ?')
       .bind(id)
-      .run<App.Submission>()
+      .run<M.Submission>()
       .then(helper.throw_if_fail(500, `Error delete submission(${id})`))
 );
