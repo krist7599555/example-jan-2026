@@ -42,6 +42,13 @@ class Row implements SchemaRow {
       .with("datetime", () => "number")
       .exhaustive()
   }
+  get valibot() {
+    return match(this.type)
+      .with("int", () => `${this.field}: v.number()`)
+      .with("text", () => `${this.field}: v.string()`)
+      .with("datetime", () => `${this.field}: v.number()`)
+      .exhaustive()
+  }
 }
 
 class Table {
@@ -74,6 +81,7 @@ class Table {
       .replaceAll('#sing', singularize(this.tableName))
       .replaceAll('#plural', pluralize(this.tableName))
       .replaceAll('#model-type', `App.${camelize(singularize(this.tableName))}`)
+      .replaceAll('#models', camelize(pluralize(this.tableName)))
       .replaceAll('#model', camelize(singularize(this.tableName)))
       .replaceAll('#titles', titleize(pluralize(this.tableName)))
       .replaceAll('#title', titleize(singularize(this.tableName)))
@@ -138,12 +146,6 @@ const generateSQL = (tables: Record<string, SchemaRow[]>): string => {
 
 const isEditableField = (row: SchemaRow) => !/primarykey|autoincrement|default\(current_timestamp\)/.test(row.attr)
 
-const getInputType = (type: SchemaRow['type']): string =>
-  match(type)
-    .with('int', () => 'number')
-    .with('text', () => 'text')
-    .with('datetime', () => 'datetime-local')
-    .exhaustive()
 
 const generateController = (t: Table) => {
   const keys = t.editable_keys
@@ -254,10 +256,7 @@ ${action_suffix}
 
 const generateIndexComponent = (t: Table): string => t.literal`${HEADER_HTML}
 <script lang="ts">
-import type { PageProps } from './$types';
-
-let { data }: PageProps = $props();
-let #plural = $derived(data.#plural);
+import { get#models, delete#model } from '$lib/api.remote'
 </script>
 
 <div class="container">
@@ -271,15 +270,13 @@ ${t.rows.map(r => `<th>${r.field}</th>`).join('\n').indent(8)}
       </tr>
     </thead>
     <tbody>
-      {#each #plural as #sing (#sing.id)}
+      {#each await get#models() as #sing (#sing.id)}
         <tr>
 ${t.rows.map(r => `<td>{#sing.${r.field}}</td>`).join('\n').indent(8)}
           <td class="flex">
             <a href="/#plural/{#sing.id}" class="btn btn-sm btn-primary">View</a>
             <a href="/#plural/{#sing.id}/edit" class="btn btn-sm">Edit</a>
-            <form action="/#plural/{#sing.id}?/destroy" method="post">
-              <button type="submit" class="btn btn-sm btn-error">Delete</button>
-            </form>
+            <button type="submit" onclick={() => delete#model(#sing.id).updates(get#models())} class="btn btn-sm btn-error">Delete</button>
           </td>
       </tr>
       {/each}
@@ -290,10 +287,11 @@ ${t.rows.map(r => `<td>{#sing.${r.field}}</td>`).join('\n').indent(8)}
 
 const generateShowComponent = (t: Table): string => t.literal`${HEADER_HTML}
 <script lang="ts">
-import type { PageProps } from './$types';
+import { get#model, delete#model } from '$lib/api.remote'
+import { page } from "$app/state"
+import { goto } from '$app/navigation';
 
-let { data }: PageProps = $props();
-let #sing = $derived(data.#sing);
+let #sing = await get#model(+page.params.id!)
 </script>
 
 <div>
@@ -310,41 +308,37 @@ ${t.rows.map(r => `
   <div class="flex gap-2 mt-4">
     <a href="/#plural/{#sing.id}/edit" class="btn btn-primary">Edit</a>
     <a href="/#plural" class="btn">Back</a>
-    <form action="/#plural/{#sing.id}?/destroy" method="post">
-      <button type="submit" class="btn btn-error">Delete</button>
-    </form>
+    <button type="submit" onclick={() => delete#model(#sing.id).then(() => goto('/#plural'))} class="btn btn-error">Delete</button>
   </div>
 
 </div>
 `
 
 const generateFormComponent = (t: Table, formType: 'new' | 'edit'): string => {
-  const [action] = match(formType)
-    .with("new", () => [`/#plural?/create`])
-    .with("edit", () => [`/#plural/{#sing.id}?/edit`])
+  const [h1, remote_form, init, rows] = match(formType)
+    .with("new", () => ['New #model', 'create#model', '', [...t.editable_rows]] as const)
+    .with("edit", () => ['Edit #model {#sing.id}', 'update#model', 'let #sing = await get#model(+page.params.id!)', [t.rows.find(r => r.field === "id")!, ...t.editable_rows]] as const)
     .exhaustive()
 
   return t.literal`${HEADER_HTML}
 <script lang="ts">
-import type { PageProps } from './$types';
-
-let { data }: PageProps = $props();
-let #sing = $derived(data.#sing);
+import { get#model, ${remote_form} as form } from '$lib/api.remote'
+import { page } from "$app/state"
+${init}
 </script>
 
 <div>
-  <h1>${titleize(formType)} #title {#sing.id}</h1>
+  <h1>${h1}</h1>
 
-  <form action="${action}" method="post" class="mt-2">
-${t.editable_rows.map(r => `
+  <form {...form} class="mt-2">
+${rows.map(r => `
     <div>
       <label for="${r.field}" class="block">${r.field}</label>
       <input 
-        id="${r.field}"
-        name="${r.field}"
-        type="${r.type_html_form}"
-        value={#sing.${r.field} || ''}
-        ${r.attr.includes('required') ? 'required' : ''}
+        {...form.fields.${r.field}.as('${r.type_html_form}')}
+        ${formType === "new" ? "" : `value={#sing?.${r.field}}`}
+        ${r.field === "id" || r.attr.includes('required') ? 'required' : ''}
+        ${r.field === "id" ? "readonly" : ""}
         class="input"
       />
     </div>`).join('\n').indent(2)}
@@ -370,6 +364,104 @@ ${tt.mapJoin("\n", t => t.typescript_interface).indent(4)}
 export { }; `.trimStart()
 }
 
+const generateSchema = (tt: Array<Table>) => {
+  let output = []
+  output.push(`
+import * as v from 'valibot';
+`)
+  for (const t of tt) {
+    output.push(t.literal`
+export const #modelSchema = v.object({
+${t.rows.mapJoin(",\n", r => r.valibot).indent(2)}
+}) satisfies v.GenericSchema<#model-type>
+export const #modelCreateForm = v.omit(#modelSchema, ["id", "created_at", "updated_at"])
+export const #modelUpdateForm = v.omit(#modelSchema, ["created_at", "updated_at"])
+export type #modelType = v.InferInput<typeof #modelSchema>;
+`)
+  }
+  return output.join("")
+}
+
+const generateRemote = (tt: Array<Table>) => {
+  let output = []
+  output.push(`
+import { error, redirect } from '@sveltejs/kit';
+import * as v from 'valibot';
+import { command, form, query } from '$app/server';
+import { db } from '$lib/server/database';
+import * as s from '$lib/schema'
+
+const helper = {
+  throw_if_nil: (status: number, error_message: string) => <T>(res: T | undefined | null) => {
+    if (!res) throw error(status, error_message);
+    return res as T;
+  },
+  throw_if_fail: (status: number, error_message: string) => <T extends { success: boolean }>(res: T): T => {
+    if (!res.success) throw error(status, error_message);
+    return res
+  },
+  get_results: <T extends { results: any }>(res: T): T["results"] => {
+    return res.results
+  },
+}
+`)
+  for (const t of tt) {
+    output.push(t.literal`
+// 
+// --- #model Remote Function ---
+// 
+
+export const get#models = query(async () =>
+  await db
+    .prepare('SELECT * FROM #plural ORDER BY created_at DESC')
+    .all<#model-type>()
+    .then(helper.get_results)
+)
+
+export const get#model = query(v.number(), async (id) =>
+  await db
+    .prepare('SELECT * FROM #plural WHERE id = ?')
+    .bind(id)
+    .first<#model-type>()
+    .then(helper.throw_if_nil(404, 'The requested #model could not be found'))
+)
+
+export const create#model = form(
+  s.#modelCreateForm,
+	async (#sing) =>
+    await db
+      .prepare('INSERT INTO #plural (${t.editable_keys.join(", ")}) VALUES (?, ?, ?)')
+      .bind(${t.editable_keys.mapJoin(", ", k => `#sing.${k}`)})
+      .run<s.#modelType>()
+      .then(helper.throw_if_fail(500, 'Error creating users'))
+      .then(() => redirect(303, '/#plural'))
+);
+
+export const update#model = form(
+  s.#modelUpdateForm,
+	async (#sing) =>
+    await db
+      .prepare('UPDATE #plural SET ${t.editable_keys.mapJoin(", ", k => `${k} = ?`)} WHERE id = ?')
+      .bind(${t.editable_keys.mapJoin(", ", k => `#sing.${k}`)}, #sing.id)
+      .run()
+      .then(helper.throw_if_fail(500, 'Error creating users'))
+      .then(() => redirect(303, '/#plural'))
+);
+
+export const delete#model = command(
+  v.number(),
+  async (id) =>
+    await db
+      .prepare('DELETE FROM #plural WHERE id = ?')
+      .bind(id)
+      .run<#model-type>()
+      .then(helper.throw_if_fail(500, \`Error delete #sing(\${id})\`))
+);
+`)
+  }
+  return output.join('\n')
+}
+
 const main = async () => {
   const tables = await Bun
     .file('./schema.csv')
@@ -385,6 +477,8 @@ const main = async () => {
 
   const tables_class = Object.entries(tables).map(([k, rs]) => new Table(k, rs));
   await Bun.file('./src/model.d.ts').write(generateDTs(tables_class))
+  await Bun.file('./src/lib/schema.ts').write(generateSchema(tables_class))
+  await Bun.file('./src/lib/api.remote.ts').write(generateRemote(tables_class))
 
 
   for (const [tableName, rows] of Object.entries(tables)) {
@@ -393,9 +487,9 @@ const main = async () => {
     await Bun.file(`./src/routes/${tableName}/[id]/+page.svelte`).write(generateShowComponent(table))
     await Bun.file(`./src/routes/${tableName}/new/+page.svelte`).write(generateFormComponent(table, 'new'))
     await Bun.file(`./src/routes/${tableName}/[id]/edit/+page.svelte`).write(generateFormComponent(table, 'edit'))
-    for (const [method, { filepath, content }] of Object.entries(generateController(table))) {
-      await Bun.file(filepath).write(content)
-    }
+    // for (const [method, { filepath, content }] of Object.entries(generateController(table))) {
+    //   await Bun.file(filepath).write(content)
+    // }
   }
 
   console.log("✅ Generated migrations/0001_init.sql")
