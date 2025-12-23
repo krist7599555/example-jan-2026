@@ -107,6 +107,7 @@ class Table {
     return result
       .replaceAll('#sing', singularize(this.tableName))
       .replaceAll('#plural', pluralize(this.tableName))
+      .replaceAll('#endpoint', `/admin/${pluralize(this.tableName)}`)
       .replaceAll('#models', camelize(pluralize(this.tableName)))
       .replaceAll('#model', camelize(singularize(this.tableName)))
   }
@@ -141,7 +142,7 @@ import { get#models, delete#model } from '$lib/api.remote'
 
 <div class="container">
   <h1>#models List</h1>
-  <a href="/#plural/new" class="btn btn-primary"> Create New </a>
+  <a href="#endpoint/new" class="btn btn-primary"> Create New </a>
   <table class="table w-fit">
     <thead>
       <tr>
@@ -154,8 +155,8 @@ ${t.rows.map(r => `<th>${r.field}</th>`).join('\n').indent(8)}
         <tr>
 ${t.rows.map(r => `<td>{#sing.${r.field}}</td>`).join('\n').indent(8)}
           <td class="flex">
-            <a href="/#plural/{#sing.id}" class="btn btn-sm btn-primary">View</a>
-            <a href="/#plural/{#sing.id}/edit" class="btn btn-sm">Edit</a>
+            <a href="#endpoint/{#sing.id}" class="btn btn-sm btn-primary">View</a>
+            <a href="#endpoint/{#sing.id}/edit" class="btn btn-sm">Edit</a>
             <button type="submit" onclick={() => delete#model(#sing.id).updates(get#models())} class="btn btn-sm btn-error">Delete</button>
           </td>
       </tr>
@@ -186,9 +187,9 @@ ${t.rows.map(r => `
   </div>
 
   <div class="flex gap-2 mt-4">
-    <a href="/#plural/{#sing.id}/edit" class="btn btn-primary">Edit</a>
-    <a href="/#plural" class="btn">Back</a>
-    <button type="submit" onclick={() => delete#model(#sing.id).then(() => goto('/#plural'))} class="btn btn-error">Delete</button>
+    <a href="#endpoint/{#sing.id}/edit" class="btn btn-primary">Edit</a>
+    <a href="#endpoint" class="btn">Back</a>
+    <button type="submit" onclick={() => delete#model(#sing.id).then(() => goto('#endpoint'))} class="btn btn-error">Delete</button>
   </div>
 
 </div>
@@ -225,7 +226,7 @@ ${rows.map(r => `
 
     <div class="mt-4">
       <button type="submit" class="btn btn-primary">${titleize(formType)}</button>
-      <a href="/#plural" class="btn">Cancel</a>
+      <a href="#endpoint" class="btn">Cancel</a>
     </div>
   
   </form>
@@ -265,7 +266,7 @@ import * as s from '$lib/schema'
 import type * as M from '$lib/model'
 
 
-const helper = {
+const h = {
   throw_if_nil: (status: number, error_message: string) => <T>(res: T | undefined | null) => {
     if (!res) throw error(status, error_message);
     return res as T;
@@ -289,7 +290,7 @@ export const get#models = query(async () =>
   await db
     .prepare('SELECT * FROM #plural ORDER BY created_at DESC')
     .all<M.#model>()
-    .then(helper.get_results)
+    .then(h.get_results)
 )
 
 export const get#model = query(v.number(), async (id) =>
@@ -297,7 +298,7 @@ export const get#model = query(v.number(), async (id) =>
     .prepare('SELECT * FROM #plural WHERE id = ?')
     .bind(id)
     .first<M.#model>()
-    .then(helper.throw_if_nil(404, 'The requested #model could not be found'))
+    .then(h.throw_if_nil(404, 'The requested #model could not be found'))
 )
 
 export const create#model = form(
@@ -307,8 +308,8 @@ export const create#model = form(
       .prepare('INSERT INTO #plural (${t.editable_keys.join(", ")}) VALUES (?, ?, ?)')
       .bind(${t.editable_keys.mapJoin(", ", k => `#sing.${k}`)})
       .run<M.#model>()
-      .then(helper.throw_if_fail(500, 'Error creating users'))
-      .then(() => redirect(303, '/#plural'))
+      .then(h.throw_if_fail(500, 'Error creating users'))
+      .then(() => redirect(303, '#endpoint'))
 );
 
 export const update#model = form(
@@ -318,8 +319,8 @@ export const update#model = form(
       .prepare('UPDATE #plural SET ${t.editable_keys.mapJoin(", ", k => `${k} = ?`)} WHERE id = ?')
       .bind(${t.editable_keys.mapJoin(", ", k => `#sing.${k}`)}, #sing.id)
       .run()
-      .then(helper.throw_if_fail(500, 'Error creating users'))
-      .then(() => redirect(303, '/#plural'))
+      .then(h.throw_if_fail(500, 'Error creating users'))
+      .then(() => redirect(303, '#endpoint'))
 );
 
 export const delete#model = command(
@@ -329,9 +330,9 @@ export const delete#model = command(
       .prepare('DELETE FROM #plural WHERE id = ?')
       .bind(id)
       .run<M.#model>()
-      .then(helper.throw_if_fail(500, \`Error delete #sing(\${id})\`))
+      .then(h.throw_if_fail(500, \`Error delete #sing(\${id})\`))
 );
-`
+`.trimStart()
   }
   return output;
 }
@@ -347,7 +348,7 @@ const main = async () => {
   const write = async (filepath: string, content: string) => {
     await Bun.file(filepath).write(content)
     if (filepath.endsWith(".ts") || filepath.endsWith(".svelte")) {
-      await $`bun prettier ${filepath} --write`
+      // await $`bun prettier ${filepath} --write`
     }
     console.log(`✅ Generated ${filepath}`)
   }
@@ -358,14 +359,16 @@ const main = async () => {
   await write('./src/lib/model.ts', generateTypescriptInterface(tables_class))
   await write('./src/lib/schema.ts', generateSchema(tables_class))
   await write('./src/lib/api.remote.ts', generateRemoteFunction(tables_class))
+  await $`bun prettier ./src/lib/ --write`
 
   for (const [tableName, rows] of Object.entries(tables)) {
     const table = new Table(tableName, rows)
-    await write(`./src/routes/${tableName}/+page.svelte`, generateIndexComponent(table))
-    await write(`./src/routes/${tableName}/new/+page.svelte`, generateFormComponent(table, 'new'))
-    await write(`./src/routes/${tableName}/[id]/+page.svelte`, generateShowComponent(table))
-    await write(`./src/routes/${tableName}/[id]/edit/+page.svelte`, generateFormComponent(table, 'edit'))
+    await write(`./src/routes/admin/${tableName}/+page.svelte`, generateIndexComponent(table))
+    await write(`./src/routes/admin/${tableName}/new/+page.svelte`, generateFormComponent(table, 'new'))
+    await write(`./src/routes/admin/${tableName}/[id]/+page.svelte`, generateShowComponent(table))
+    await write(`./src/routes/admin/${tableName}/[id]/edit/+page.svelte`, generateFormComponent(table, 'edit'))
   }
+  await $`bun prettier ./src/routes/admin/ --write`
 
   console.log("✅ Generated Done")
   await $`bun run prepare`

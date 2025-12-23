@@ -9,7 +9,7 @@ import { db } from '$lib/server/database';
 import * as s from '$lib/schema';
 import type * as M from '$lib/model';
 
-const helper = {
+const h = {
 	throw_if_nil:
 		(status: number, error_message: string) =>
 		<T>(res: T | undefined | null) => {
@@ -26,7 +26,6 @@ const helper = {
 		return res.results;
 	}
 };
-
 //
 // --- User Remote Function ---
 //
@@ -36,7 +35,7 @@ export const getUsers = query(
 		await db
 			.prepare('SELECT * FROM users ORDER BY created_at DESC')
 			.all<M.User>()
-			.then(helper.get_results)
+			.then(h.get_results)
 );
 
 export const getUser = query(
@@ -46,7 +45,7 @@ export const getUser = query(
 			.prepare('SELECT * FROM users WHERE id = ?')
 			.bind(id)
 			.first<M.User>()
-			.then(helper.throw_if_nil(404, 'The requested User could not be found'))
+			.then(h.throw_if_nil(404, 'The requested User could not be found'))
 );
 
 export const createUser = form(
@@ -56,8 +55,8 @@ export const createUser = form(
 			.prepare('INSERT INTO users (username, password, display_name) VALUES (?, ?, ?)')
 			.bind(user.username, user.password, user.display_name)
 			.run<M.User>()
-			.then(helper.throw_if_fail(500, 'Error creating users'))
-			.then(() => redirect(303, '/users'))
+			.then(h.throw_if_fail(500, 'Error creating users'))
+			.then(() => redirect(303, '/admin/users'))
 );
 
 export const updateUser = form(
@@ -67,8 +66,8 @@ export const updateUser = form(
 			.prepare('UPDATE users SET username = ?, password = ?, display_name = ? WHERE id = ?')
 			.bind(user.username, user.password, user.display_name, user.id)
 			.run()
-			.then(helper.throw_if_fail(500, 'Error creating users'))
-			.then(() => redirect(303, '/users'))
+			.then(h.throw_if_fail(500, 'Error creating users'))
+			.then(() => redirect(303, '/admin/users'))
 );
 
 export const deleteUser = command(
@@ -78,9 +77,8 @@ export const deleteUser = command(
 			.prepare('DELETE FROM users WHERE id = ?')
 			.bind(id)
 			.run<M.User>()
-			.then(helper.throw_if_fail(500, `Error delete user(${id})`))
+			.then(h.throw_if_fail(500, `Error delete user(${id})`))
 );
-
 //
 // --- Task Remote Function ---
 //
@@ -90,7 +88,7 @@ export const getTasks = query(
 		await db
 			.prepare('SELECT * FROM tasks ORDER BY created_at DESC')
 			.all<M.Task>()
-			.then(helper.get_results)
+			.then(h.get_results)
 );
 
 export const getTask = query(
@@ -100,7 +98,7 @@ export const getTask = query(
 			.prepare('SELECT * FROM tasks WHERE id = ?')
 			.bind(id)
 			.first<M.Task>()
-			.then(helper.throw_if_nil(404, 'The requested Task could not be found'))
+			.then(h.throw_if_nil(404, 'The requested Task could not be found'))
 );
 
 export const createTask = form(
@@ -110,8 +108,8 @@ export const createTask = form(
 			.prepare('INSERT INTO tasks (slug, title, content) VALUES (?, ?, ?)')
 			.bind(task.slug, task.title, task.content)
 			.run<M.Task>()
-			.then(helper.throw_if_fail(500, 'Error creating users'))
-			.then(() => redirect(303, '/tasks'))
+			.then(h.throw_if_fail(500, 'Error creating users'))
+			.then(() => redirect(303, '/admin/tasks'))
 );
 
 export const updateTask = form(
@@ -121,8 +119,8 @@ export const updateTask = form(
 			.prepare('UPDATE tasks SET slug = ?, title = ?, content = ? WHERE id = ?')
 			.bind(task.slug, task.title, task.content, task.id)
 			.run()
-			.then(helper.throw_if_fail(500, 'Error creating users'))
-			.then(() => redirect(303, '/tasks'))
+			.then(h.throw_if_fail(500, 'Error creating users'))
+			.then(() => redirect(303, '/admin/tasks'))
 );
 
 export const deleteTask = command(
@@ -132,9 +130,8 @@ export const deleteTask = command(
 			.prepare('DELETE FROM tasks WHERE id = ?')
 			.bind(id)
 			.run<M.Task>()
-			.then(helper.throw_if_fail(500, `Error delete task(${id})`))
+			.then(h.throw_if_fail(500, `Error delete task(${id})`))
 );
-
 //
 // --- Submission Remote Function ---
 //
@@ -144,7 +141,7 @@ export const getSubmissions = query(
 		await db
 			.prepare('SELECT * FROM submissions ORDER BY created_at DESC')
 			.all<M.Submission>()
-			.then(helper.get_results)
+			.then(h.get_results)
 );
 
 export const getSubmission = query(
@@ -154,7 +151,7 @@ export const getSubmission = query(
 			.prepare('SELECT * FROM submissions WHERE id = ?')
 			.bind(id)
 			.first<M.Submission>()
-			.then(helper.throw_if_nil(404, 'The requested Submission could not be found'))
+			.then(h.throw_if_nil(404, 'The requested Submission could not be found'))
 );
 
 export const createSubmission = form(
@@ -173,8 +170,8 @@ export const createSubmission = form(
 				submission.detail
 			)
 			.run<M.Submission>()
-			.then(helper.throw_if_fail(500, 'Error creating users'))
-			.then(() => redirect(303, '/submissions'))
+			.then(h.throw_if_fail(500, 'Error creating users'))
+			.then(() => redirect(303, '/admin/submissions'))
 );
 
 export const updateSubmission = form(
@@ -194,8 +191,8 @@ export const updateSubmission = form(
 				submission.id
 			)
 			.run()
-			.then(helper.throw_if_fail(500, 'Error creating users'))
-			.then(() => redirect(303, '/submissions'))
+			.then(h.throw_if_fail(500, 'Error creating users'))
+			.then(() => redirect(303, '/admin/submissions'))
 );
 
 export const deleteSubmission = command(
@@ -205,5 +202,5 @@ export const deleteSubmission = command(
 			.prepare('DELETE FROM submissions WHERE id = ?')
 			.bind(id)
 			.run<M.Submission>()
-			.then(helper.throw_if_fail(500, `Error delete submission(${id})`))
+			.then(h.throw_if_fail(500, `Error delete submission(${id})`))
 );
