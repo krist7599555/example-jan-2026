@@ -8,5 +8,5 @@ export default defineConfig({
     tailwindcss(),
     sveltekit(),
     devtoolsJson()
-  ]
+  ],
 });

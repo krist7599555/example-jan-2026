@@ -287,14 +287,14 @@ const h = {
 // 
 
 export const get#models = query(async () =>
-  await db
+  await db()
     .prepare('SELECT * FROM #plural ORDER BY created_at DESC')
     .all<M.#model>()
     .then(h.get_results)
 )
 
 export const get#model = query(v.number(), async (id) =>
-  await db
+  await db()
     .prepare('SELECT * FROM #plural WHERE id = ?')
     .bind(id)
     .first<M.#model>()
@@ -304,7 +304,7 @@ export const get#model = query(v.number(), async (id) =>
 export const create#model = form(
   s.#singCreateFormSchema,
 	async (#sing) =>
-    await db
+    await db()
       .prepare('INSERT INTO #plural (${t.editable_keys.join(", ")}) VALUES (?, ?, ?)')
       .bind(${t.editable_keys.mapJoin(", ", k => `#sing.${k}`)})
       .run<M.#model>()
@@ -315,7 +315,7 @@ export const create#model = form(
 export const update#model = form(
   s.#singUpdateFormSchema,
 	async (#sing) =>
-    await db
+    await db()
       .prepare('UPDATE #plural SET ${t.editable_keys.mapJoin(", ", k => `${k} = ?`)} WHERE id = ?')
       .bind(${t.editable_keys.mapJoin(", ", k => `#sing.${k}`)}, #sing.id)
       .run()
@@ -326,7 +326,7 @@ export const update#model = form(
 export const delete#model = command(
   v.number(),
   async (id) =>
-    await db
+    await db()
       .prepare('DELETE FROM #plural WHERE id = ?')
       .bind(id)
       .run<M.#model>()

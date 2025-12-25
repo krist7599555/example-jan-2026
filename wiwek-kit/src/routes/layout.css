@@ -32,39 +32,40 @@
   color-scheme: light;
 
   /* base */
-  --color-base-100: #FCF9EA;
-  --color-base-200: #F3F0E2;
-  --color-base-300: #E8E5D6;
-  --color-base-content: #3A3A2E;
+  --root-bg: #FFFEFB;
+  --color-base-100: #FFFDF2;
+  --color-base-200: #F7F4E4;
+  --color-base-300: #ECE8D2;
+  --color-base-content: #2E2E22;
 
-  /* primary */
-  --color-primary: #97A87A;
-  --color-primary-content: #1F2A17;
+  /* primary – greener & brighter */
+  --color-primary: #8FBF63;
+  --color-primary-content: #10240C;
 
-  /* secondary */
-  --color-secondary: #A8BBA3;
-  --color-secondary-content: #243124;
+  /* secondary – fresher sage */
+  --color-secondary: #9FC8A8;
+  --color-secondary-content: #0F2B1A;
 
-  /* accent */
-  --color-accent: #FFA239;
-  --color-accent-content: #3A1F00;
+  /* accent – more punch */
+  --color-accent: #FF981A;
+  --color-accent-content: #2E1600;
 
-  /* neutral */
-  --color-neutral: #6B745F;
-  --color-neutral-content: #FCF9EA;
+  /* neutral – darker for contrast */
+  --color-neutral: #5C6A4E;
+  --color-neutral-content: #FFFD F2;
 
   /* semantic */
-  --color-info: #8FB3C8;
-  --color-info-content: #0F2A3A;
+  --color-info: #6FB7E6;
+  --color-info-content: #081E2E;
 
-  --color-success: #7FA37A;
-  --color-success-content: #0F2A14;
+  --color-success: #5FBF7A;
+  --color-success-content: #082616;
 
-  --color-warning: #FFA239;
+  --color-warning: #FFB020;
   --color-warning-content: #3A1F00;
 
-  --color-error: #C96A4A;
-  --color-error-content: #FFF5F0;
+  --color-error: #E05A3A;
+  --color-error-content: #FFF2EC;
 
   /* radius */
   --radius-selector: 1rem;

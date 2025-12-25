@@ -1,7 +1,7 @@
 import type { D1Database } from '@cloudflare/workers-types';
+import { getRequestEvent } from '$app/server';
 
-export var db: D1Database;
-
-export function setDatabase(d1: D1Database) {
-	db = d1;
+export function db(): D1Database {
+	const req = getRequestEvent();
+	return req.platform?.env.DB!;
 }

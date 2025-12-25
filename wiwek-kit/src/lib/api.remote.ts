@@ -32,7 +32,7 @@ const h = {
 
 export const getUsers = query(
 	async () =>
-		await db
+		await db()
 			.prepare('SELECT * FROM users ORDER BY created_at DESC')
 			.all<M.User>()
 			.then(h.get_results)
@@ -41,7 +41,7 @@ export const getUsers = query(
 export const getUser = query(
 	v.number(),
 	async (id) =>
-		await db
+		await db()
 			.prepare('SELECT * FROM users WHERE id = ?')
 			.bind(id)
 			.first<M.User>()
@@ -51,7 +51,7 @@ export const getUser = query(
 export const createUser = form(
 	s.userCreateFormSchema,
 	async (user) =>
-		await db
+		await db()
 			.prepare('INSERT INTO users (username, password, display_name) VALUES (?, ?, ?)')
 			.bind(user.username, user.password, user.display_name)
 			.run<M.User>()
@@ -62,7 +62,7 @@ export const createUser = form(
 export const updateUser = form(
 	s.userUpdateFormSchema,
 	async (user) =>
-		await db
+		await db()
 			.prepare('UPDATE users SET username = ?, password = ?, display_name = ? WHERE id = ?')
 			.bind(user.username, user.password, user.display_name, user.id)
 			.run()
@@ -73,7 +73,7 @@ export const updateUser = form(
 export const deleteUser = command(
 	v.number(),
 	async (id) =>
-		await db
+		await db()
 			.prepare('DELETE FROM users WHERE id = ?')
 			.bind(id)
 			.run<M.User>()
@@ -85,7 +85,7 @@ export const deleteUser = command(
 
 export const getTasks = query(
 	async () =>
-		await db
+		await db()
 			.prepare('SELECT * FROM tasks ORDER BY created_at DESC')
 			.all<M.Task>()
 			.then(h.get_results)
@@ -94,7 +94,7 @@ export const getTasks = query(
 export const getTask = query(
 	v.number(),
 	async (id) =>
-		await db
+		await db()
 			.prepare('SELECT * FROM tasks WHERE id = ?')
 			.bind(id)
 			.first<M.Task>()
@@ -104,7 +104,7 @@ export const getTask = query(
 export const createTask = form(
 	s.taskCreateFormSchema,
 	async (task) =>
-		await db
+		await db()
 			.prepare('INSERT INTO tasks (slug, title, content) VALUES (?, ?, ?)')
 			.bind(task.slug, task.title, task.content)
 			.run<M.Task>()
@@ -115,7 +115,7 @@ export const createTask = form(
 export const updateTask = form(
 	s.taskUpdateFormSchema,
 	async (task) =>
-		await db
+		await db()
 			.prepare('UPDATE tasks SET slug = ?, title = ?, content = ? WHERE id = ?')
 			.bind(task.slug, task.title, task.content, task.id)
 			.run()
@@ -126,7 +126,7 @@ export const updateTask = form(
 export const deleteTask = command(
 	v.number(),
 	async (id) =>
-		await db
+		await db()
 			.prepare('DELETE FROM tasks WHERE id = ?')
 			.bind(id)
 			.run<M.Task>()
@@ -138,7 +138,7 @@ export const deleteTask = command(
 
 export const getSubmissions = query(
 	async () =>
-		await db
+		await db()
 			.prepare('SELECT * FROM submissions ORDER BY created_at DESC')
 			.all<M.Submission>()
 			.then(h.get_results)
@@ -147,7 +147,7 @@ export const getSubmissions = query(
 export const getSubmission = query(
 	v.number(),
 	async (id) =>
-		await db
+		await db()
 			.prepare('SELECT * FROM submissions WHERE id = ?')
 			.bind(id)
 			.first<M.Submission>()
@@ -157,7 +157,7 @@ export const getSubmission = query(
 export const createSubmission = form(
 	s.submissionCreateFormSchema,
 	async (submission) =>
-		await db
+		await db()
 			.prepare(
 				'INSERT INTO submissions (user_id, task_id, code, lang, result, detail) VALUES (?, ?, ?)'
 			)
@@ -177,7 +177,7 @@ export const createSubmission = form(
 export const updateSubmission = form(
 	s.submissionUpdateFormSchema,
 	async (submission) =>
-		await db
+		await db()
 			.prepare(
 				'UPDATE submissions SET user_id = ?, task_id = ?, code = ?, lang = ?, result = ?, detail = ? WHERE id = ?'
 			)
@@ -198,7 +198,7 @@ export const updateSubmission = form(
 export const deleteSubmission = command(
 	v.number(),
 	async (id) =>
-		await db
+		await db()
 			.prepare('DELETE FROM submissions WHERE id = ?')
 			.bind(id)
 			.run<M.Submission>()
