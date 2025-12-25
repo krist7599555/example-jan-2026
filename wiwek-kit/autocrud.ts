@@ -246,11 +246,11 @@ import type * as M from './model'
 `)
   for (const t of tt) {
     output.push(t.literal`
-export const #modelSchema = v.object({
+export const #singSchema = v.object({
 ${t.rows.mapJoin(",\n", r => r.valibot).indent(2)}
 }) satisfies v.GenericSchema<M.#model>
-export const #modelCreateForm = v.omit(#modelSchema, ["id", "created_at", "updated_at"])
-export const #modelUpdateForm = v.omit(#modelSchema, ["created_at", "updated_at"])
+export const #singCreateFormSchema = v.omit(#singSchema, ["id", "created_at", "updated_at"])
+export const #singUpdateFormSchema = v.omit(#singSchema, ["created_at", "updated_at"])
 `)
   }
   return output.join("")
@@ -302,7 +302,7 @@ export const get#model = query(v.number(), async (id) =>
 )
 
 export const create#model = form(
-  s.#modelCreateForm,
+  s.#singCreateFormSchema,
 	async (#sing) =>
     await db
       .prepare('INSERT INTO #plural (${t.editable_keys.join(", ")}) VALUES (?, ?, ?)')
@@ -313,7 +313,7 @@ export const create#model = form(
 );
 
 export const update#model = form(
-  s.#modelUpdateForm,
+  s.#singUpdateFormSchema,
 	async (#sing) =>
     await db
       .prepare('UPDATE #plural SET ${t.editable_keys.mapJoin(", ", k => `${k} = ?`)} WHERE id = ?')
@@ -361,14 +361,17 @@ const main = async () => {
   await write('./src/lib/api.remote.ts', generateRemoteFunction(tables_class))
   await $`bun prettier ./src/lib/ --write`
 
-  for (const [tableName, rows] of Object.entries(tables)) {
-    const table = new Table(tableName, rows)
-    await write(`./src/routes/admin/${tableName}/+page.svelte`, generateIndexComponent(table))
-    await write(`./src/routes/admin/${tableName}/new/+page.svelte`, generateFormComponent(table, 'new'))
-    await write(`./src/routes/admin/${tableName}/[id]/+page.svelte`, generateShowComponent(table))
-    await write(`./src/routes/admin/${tableName}/[id]/edit/+page.svelte`, generateFormComponent(table, 'edit'))
+  const opt = ["skip-svelte"]
+  if (!opt.includes("skip-svelte")) {
+    for (const [tableName, rows] of Object.entries(tables)) {
+      const table = new Table(tableName, rows)
+      await write(`./src/routes/admin/${tableName}/+page.svelte`, generateIndexComponent(table))
+      await write(`./src/routes/admin/${tableName}/new/+page.svelte`, generateFormComponent(table, 'new'))
+      await write(`./src/routes/admin/${tableName}/[id]/+page.svelte`, generateShowComponent(table))
+      await write(`./src/routes/admin/${tableName}/[id]/edit/+page.svelte`, generateFormComponent(table, 'edit'))
+    }
+    await $`bun prettier ./src/routes/admin/ --write`
   }
-  await $`bun prettier ./src/routes/admin/ --write`
 
   console.log("✅ Generated Done")
   await $`bun run prepare`

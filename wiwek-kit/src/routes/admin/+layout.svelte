@@ -1,10 +1,19 @@
+<script lang="ts">
+	const LINKS = [
+		{ label: 'Homepage', href: '/' },
+		{ label: 'User', href: '/admin/users' },
+		{ label: 'Task', href: '/admin/tasks' },
+		{ label: 'Submission', href: '/admin/submissions' }
+	];
+</script>
+
 <div class="flex min-h-screen">
-	<aside class="w-[200px] bg-accent px-6 py-8">
-		<a class="mb-8 block text-xl font-bold text-accent-content" href="/admin">Admin Panel</a>
+	<aside class="min-w-[200px] bg-base-300 px-6 py-8 text-base-content">
+		<a class="mb-4 block font-bold text-accent-content" href="/admin">Admin Panel</a>
 		<ul class="space-y-4">
-			{#each ['users', 'tasks', 'submissions'] as a}
+			{#each LINKS as { label, href }}
 				<li>
-					<a href="/admin/{a}" class="btn w-full">{a}</a>
+					<a {href} class="text-sm">{label}</a>
 				</li>
 			{/each}
 		</ul>

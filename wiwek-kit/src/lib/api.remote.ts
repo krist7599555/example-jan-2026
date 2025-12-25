@@ -49,7 +49,7 @@ export const getUser = query(
 );
 
 export const createUser = form(
-	s.UserCreateForm,
+	s.userCreateFormSchema,
 	async (user) =>
 		await db
 			.prepare('INSERT INTO users (username, password, display_name) VALUES (?, ?, ?)')
@@ -60,7 +60,7 @@ export const createUser = form(
 );
 
 export const updateUser = form(
-	s.UserUpdateForm,
+	s.userUpdateFormSchema,
 	async (user) =>
 		await db
 			.prepare('UPDATE users SET username = ?, password = ?, display_name = ? WHERE id = ?')
@@ -102,7 +102,7 @@ export const getTask = query(
 );
 
 export const createTask = form(
-	s.TaskCreateForm,
+	s.taskCreateFormSchema,
 	async (task) =>
 		await db
 			.prepare('INSERT INTO tasks (slug, title, content) VALUES (?, ?, ?)')
@@ -113,7 +113,7 @@ export const createTask = form(
 );
 
 export const updateTask = form(
-	s.TaskUpdateForm,
+	s.taskUpdateFormSchema,
 	async (task) =>
 		await db
 			.prepare('UPDATE tasks SET slug = ?, title = ?, content = ? WHERE id = ?')
@@ -155,7 +155,7 @@ export const getSubmission = query(
 );
 
 export const createSubmission = form(
-	s.SubmissionCreateForm,
+	s.submissionCreateFormSchema,
 	async (submission) =>
 		await db
 			.prepare(
@@ -175,7 +175,7 @@ export const createSubmission = form(
 );
 
 export const updateSubmission = form(
-	s.SubmissionUpdateForm,
+	s.submissionUpdateFormSchema,
 	async (submission) =>
 		await db
 			.prepare(
